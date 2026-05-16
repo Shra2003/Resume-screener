@@ -1,0 +1,24 @@
+# Environment variables — NEVER commit this
+.env
+ 
+# Python virtual environment
+venv/
+env/
+.venv/
+ 
+# Python cache files
+__pycache__/
+*.py[cod]
+*.pyo
+ 
+# IDE files
+.vscode/
+.idea/
+*.swp
+ 
+# OS files
+.DS_Store
+Thumbs.db
+ 
+# Uploaded files (if you add file storage later)
+uploads/

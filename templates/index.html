@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Resume Screener</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="container">
+  <h1>AI Resume Screener</h1>
+  <p class="subtitle">Paste your resume and a job description — get an instant match analysis.</p>
+
+  <div class="form-grid">
+    <div class="card">
+      <h2>Your Resume</h2>
+      <label>Upload PDF</label>
+      <input type="file" id="resume-file" accept=".pdf">
+      <label>Or paste your resume text</label>
+      <textarea id="resume-text" placeholder="Paste your resume content here..." rows="12"></textarea>
+    </div>
+
+    <div class="card">
+      <h2>Job Description</h2>
+      <label>Paste the full job description</label>
+      <textarea id="job-description" placeholder="Paste the job description here..." rows="17"></textarea>
+    </div>
+  </div>
+
+  <button id="analyse-btn" onclick="analyseResume()">Analyse Match</button>
+
+  <div id="loading" class="hidden">
+    <div class="spinner"></div>
+    <p>Analysing your resume against the job description...</p>
+  </div>
+
+  <div id="error-msg" class="hidden error-box"></div>
+
+  <div id="results" class="hidden">
+
+    <div class="score-banner">
+      <div class="score-circle" id="score-circle">
+        <span id="score-number">0</span>
+        <small>/ 100</small>
+      </div>
+      <div class="score-info">
+        <h2>Match Score</h2>
+        <p id="match-summary"></p>
+      </div>
+    </div>
+
+    <div class="results-grid">
+
+      <div class="result-card green">
+        <h3>Strong Matches</h3>
+        <ul id="strong-matches"></ul>
+      </div>
+
+      <div class="result-card red">
+        <h3>Skill Gaps</h3>
+        <ul id="skill-gaps"></ul>
+      </div>
+
+      <div class="result-card blue">
+        <h3>Keywords to Add</h3>
+        <div id="keywords-list" class="tag-list"></div>
+      </div>
+
+      <div class="result-card yellow">
+        <h3>Rewrite Tips</h3>
+        <div id="rewrite-tips"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+async function analyseResume() {
+  const btn = document.getElementById("analyse-btn");
+  const loading = document.getElementById("loading");
+  const results = document.getElementById("results");
+  const errorMsg = document.getElementById("error-msg");
+
+  results.classList.add("hidden");
+  errorMsg.classList.add("hidden");
+  loading.classList.remove("hidden");
+  btn.disabled = true;
+  btn.textContent = "Analysing...";
+
+  const formData = new FormData();
+  const fileInput = document.getElementById("resume-file");
+  if (fileInput.files[0]) {
+    formData.append("resume_file", fileInput.files[0]);
+  } else {
+    formData.append("resume_text", document.getElementById("resume-text").value);
+  }
+  formData.append("job_description", document.getElementById("job-description").value);
+
+  try {
+    const response = await fetch("/analyse", { method: "POST", body: formData });
+    const data = await response.json();
+
+    if (data.error) {
+      showError(data.error);
+      return;
+    }
+
+    displayResults(data);
+
+  } catch (err) {
+    showError("Network error. Please check your connection and try again.");
+  } finally {
+    loading.classList.add("hidden");
+    btn.disabled = false;
+    btn.textContent = "Analyse Match";
+  }
+}
+
+function displayResults(data) {
+  const score = data.match_score;
+  const circle = document.getElementById("score-circle");
+  document.getElementById("score-number").textContent = score;
+  circle.className = "score-circle " + (score >= 70 ? "good" : score >= 45 ? "ok" : "poor");
+
+  document.getElementById("match-summary").textContent = data.match_summary;
+
+  document.getElementById("strong-matches").innerHTML =
+    data.strong_matches.map(m => `<li>${m}</li>`).join("");
+
+  document.getElementById("skill-gaps").innerHTML =
+    data.skill_gaps.map(g => `<li>${g}</li>`).join("");
+
+  document.getElementById("keywords-list").innerHTML =
+    data.keywords_to_add.map(k => `<span class="tag">${k}</span>`).join("");
+
+  document.getElementById("rewrite-tips").innerHTML =
+    data.rewrite_tips.map(t =>
+      `<div class="tip"><strong>${t.section}:</strong> ${t.tip}</div>`
+    ).join("");
+
+  document.getElementById("results").classList.remove("hidden");
+  document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+}
+
+function showError(message) {
+  const errorMsg = document.getElementById("error-msg");
+  errorMsg.textContent = message;
+  errorMsg.classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
